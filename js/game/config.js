@@ -241,5 +241,26 @@ ResourceColony.Config = {
       cost: { science: 75, iron: 35, food: 60 },
       effect: "housing_boost",
     },
+    {
+      id: "worker_productivity",
+      name: "Automated Tools",
+      desc: "Improves overall worker productivity by +20% across all staffed buildings.",
+      cost: { science: 45, iron: 20, wood: 30 },
+      effect: "worker_boost",
+    },
+    {
+      id: "energy_storage",
+      name: "Advanced Batteries",
+      desc: "Expands maximum Energy storage capacity by +150.",
+      cost: { science: 50, stone: 35, iron: 25 },
+      effect: "energy_cap",
+    },
+    {
+      id: "building_durability",
+      name: "Reinforced Alloys",
+      desc: "Enhances building durability, halving Extreme Weather repair costs.",
+      cost: { science: 60, stone: 50, iron: 30 },
+      effect: "durability",
+    },
   ],
 };
