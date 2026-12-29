@@ -56,6 +56,24 @@ ResourceColony.Engine = {
       s.resources[key] = Math.min(cap, Math.max(0, s.resources[key] + s.rates[key] * dt));
     }
 
+    // Periodic stability warnings for food, energy, and population
+    s.warnTimer = (s.warnTimer || 0) - dt;
+    if (s.warnTimer <= 0) {
+      if (s.resources.food <= 0) {
+        this.onToast("⚠ Warning: Food depleted! Colonists are starving.", "error");
+        s.warnTimer = 10;
+      } else if (s.energyShortage) {
+        this.onToast("⚠ Warning: Energy shortage! Efficiency reduced to 50% and health declining.", "warn");
+        s.warnTimer = 10;
+      } else if (s.population > s.maxPopulation) {
+        this.onToast("⚠ Warning: Overcrowded! Build Habitat Pods to house colonists.", "warn");
+        s.warnTimer = 10;
+      } else if (s.rates.food < 0 && s.resources.food < 30) {
+        this.onToast("⚠ Warning: Food reserves running low. Build or staff a Hydro Farm.", "warn");
+        s.warnTimer = 12;
+      }
+    }
+
     // Dynamic population growth/decline based on food, energy, and housing
     const hasHousing = s.population < s.maxPopulation;
     const foodOk = s.resources.food >= 15;
