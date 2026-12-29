@@ -49,10 +49,11 @@ ResourceColony.Engine = {
       this.onToast(`Day ${s.day} has begun.`);
     }
 
-    // Apply resource rates
+    // Apply resource rates and clamp to [0, storageCap]
     this.recomputeStats();
     for (const key of Object.keys(s.resources)) {
-      s.resources[key] = Math.max(0, s.resources[key] + s.rates[key] * dt);
+      const cap = s.storageCap?.[key] ?? 9999;
+      s.resources[key] = Math.min(cap, Math.max(0, s.resources[key] + s.rates[key] * dt));
     }
 
     // Dynamic population growth/decline based on food, energy, and housing
@@ -173,6 +174,7 @@ ResourceColony.Engine = {
     const s = this.state;
     const cfg = ResourceColony.Config;
     const rates = { wood: 0, stone: 0, food: 0, iron: 0, energy: 0, science: 0 };
+    const storageCap = { wood: 250, stone: 250, food: 250, iron: 200, energy: 150, science: 150 };
     let housing = 0;
     let totalWorkersNeeded = 0;
     let farmCount = 0;
@@ -182,7 +184,7 @@ ResourceColony.Engine = {
     const isNight = s.timeOfDay > 0.72 || s.timeOfDay < 0.12;
     const solarMult = isNight ? (this.hasTech("solar_storage") ? 0.8 : 0.45) : 1;
 
-    // First pass: count workers needed & housing
+    // First pass: count workers needed, housing & storage capacity
     for (let y = 0; y < cfg.GRID_ROWS; y++) {
       for (let x = 0; x < cfg.GRID_COLS; x++) {
         const tile = s.grid[y][x];
@@ -194,8 +196,14 @@ ResourceColony.Engine = {
         if (def.housing) {
           housing += def.housing + (tile.building.type === "habitat" && this.hasTech("colony_expansion") ? 2 : 0);
         }
+        if (def.storageBonus) {
+          for (const [res, amt] of Object.entries(def.storageBonus)) {
+            storageCap[res] = (storageCap[res] || 0) + amt;
+          }
+        }
       }
     }
+    s.storageCap = storageCap;
 
     // Worker efficiency ratio: 1.0 when enough colonists, scales down if short-staffed
     const workerEfficiency = totalWorkersNeeded > 0 ? Math.min(1, s.population / totalWorkersNeeded) : 1;

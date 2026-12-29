@@ -20,6 +20,9 @@ ResourceColony.HUD = {
     let html = "";
     for (const [id, meta] of Object.entries(cfg.RESOURCES)) {
       const val = Math.floor(state.resources[id] || 0);
+      const cap = state.storageCap?.[id] ?? 250;
+      const isFull = val >= cap;
+      const fullStyle = isFull ? "border-color:#f59e0b;" : "";
       const rate = state.rates[id] || 0;
       const sign = rate >= 0 ? "+" : "";
       const negClass = rate < 0 ? "negative" : "";
@@ -27,9 +30,9 @@ ResourceColony.HUD = {
         const prod = (state.foodProduction || 0).toFixed(1);
         const cons = (state.foodConsumption || 0).toFixed(1);
         html += `
-        <div class="res-pill" title="Food: +${prod}/s produced, -${cons}/s consumed (${state.farmCount || 0} farms, ${Math.round((state.workerEfficiency ?? 1) * 100)}% worker efficiency)">
+        <div class="res-pill" style="${fullStyle}" title="Food: ${val}/${cap} • +${prod}/s produced, -${cons}/s consumed (${state.farmCount || 0} farms, ${Math.round((state.workerEfficiency ?? 1) * 100)}% worker efficiency)">
           <span class="res-icon">${meta.icon}</span>
-          <span class="res-val">${val}</span>
+          <span class="res-val">${val}/${cap}</span>
           <span class="res-rate ${negClass}">${sign}${rate.toFixed(1)}/s</span>
           <span class="res-rate" style="color:#94a3b8;font-size:10px;">(+${prod}/-${cons})</span>
         </div>`;
@@ -37,19 +40,19 @@ ResourceColony.HUD = {
         const gen = (state.energyProduction || 0).toFixed(1);
         const cons = (state.energyConsumption || 0).toFixed(1);
         const shortage = state.energyShortage ? " ⚠" : "";
-        const borderStyle = state.energyShortage ? "border-color:#f87171;" : "";
+        const borderStyle = state.energyShortage ? "border-color:#f87171;" : fullStyle;
         html += `
-        <div class="res-pill" style="${borderStyle}" title="Energy: +${gen}/s generated, -${cons}/s consumed${state.energyShortage ? " (SHORTAGE: powered buildings at 50%)" : ""}">
+        <div class="res-pill" style="${borderStyle}" title="Energy: ${val}/${cap} • +${gen}/s generated, -${cons}/s consumed${state.energyShortage ? " (SHORTAGE: powered buildings at 50%)" : ""}">
           <span class="res-icon">${meta.icon}</span>
-          <span class="res-val">${val}${shortage}</span>
+          <span class="res-val">${val}/${cap}${shortage}</span>
           <span class="res-rate ${negClass}">${sign}${rate.toFixed(1)}/s</span>
           <span class="res-rate" style="color:#94a3b8;font-size:10px;">(+${gen}/-${cons})</span>
         </div>`;
       } else {
         html += `
-        <div class="res-pill" title="${meta.name}">
+        <div class="res-pill" style="${fullStyle}" title="${meta.name}: ${val}/${cap}${isFull ? " (Storage Full — build a Storage Depot)" : ""}">
           <span class="res-icon">${meta.icon}</span>
-          <span class="res-val">${val}</span>
+          <span class="res-val">${val}/${cap}</span>
           <span class="res-rate ${negClass}">${sign}${rate.toFixed(1)}/s</span>
         </div>`;
       }
