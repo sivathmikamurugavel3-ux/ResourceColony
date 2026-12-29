@@ -11,6 +11,87 @@ ResourceColony.Menu = {
   clouds: [],
   t: 0,
 
+  getProgress() {
+    try {
+      const raw = localStorage.getItem(ResourceColony.Config.PROGRESS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedCount: Math.max(1, Number(parsed.unlockedCount) || 1),
+          completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+        };
+      }
+    } catch {}
+    return { unlockedCount: 1, completed: [] };
+  },
+
+  completeLevel(levelId) {
+    const levels = ResourceColony.Config.LEVELS;
+    const idx = levels.findIndex((l) => l.id === levelId);
+    if (idx === -1) return;
+    const progress = this.getProgress();
+    if (!progress.completed.includes(levelId)) {
+      progress.completed.push(levelId);
+    }
+    if (idx + 2 > progress.unlockedCount) {
+      progress.unlockedCount = Math.min(levels.length, idx + 2);
+    }
+    try {
+      localStorage.setItem(ResourceColony.Config.PROGRESS_KEY, JSON.stringify(progress));
+    } catch {}
+    this.renderLevels(this.onSelectLevelCb);
+  },
+
+  renderLevels(onSelectLevel) {
+    const container = document.getElementById("level-categories");
+    if (!container) return;
+    this.onSelectLevelCb = onSelectLevel;
+
+    const progress = this.getProgress();
+    const categories = ["Easy", "Medium", "Hard"];
+    let html = "";
+
+    for (const cat of categories) {
+      const catLevels = ResourceColony.Config.LEVELS.filter((l) => l.difficulty === cat);
+      const cls = cat.toLowerCase();
+      html += `<section class="level-category">
+        <h3 class="level-category-title ${cls}">${cat}</h3>
+        <div class="level-category-grid">`;
+
+      for (const lvl of catLevels) {
+        const isUnlocked = lvl.num <= progress.unlockedCount;
+        const isCompleted = progress.completed.includes(lvl.id);
+        const stateCls = !isUnlocked ? "locked" : isCompleted ? "completed" : "unlocked";
+        const statusText = !isUnlocked ? "🔒 Locked" : isCompleted ? "✓ Completed • Replay" : "Unlocked";
+
+        html += `
+          <button class="level-card ${stateCls}" data-level="${lvl.id}" ${!isUnlocked ? "disabled" : ""}>
+            <div class="level-card-top">
+              <span class="level-tag ${cls}">Level ${lvl.num} • ${lvl.difficulty}</span>
+              <span class="level-status ${stateCls}">${statusText}</span>
+            </div>
+            <h3>${lvl.name}</h3>
+            <p>${lvl.desc}</p>
+            <div class="level-bonus">Start: ${lvl.start.wood} Wood • ${lvl.start.stone} Stone • ${lvl.start.food} Food</div>
+            <div class="level-goal">${lvl.goalText}</div>
+          </button>`;
+      }
+
+      html += `</div></section>`;
+    }
+
+    container.innerHTML = html;
+    container.querySelectorAll(".level-card:not(.locked)").forEach((card) => {
+      card.addEventListener("click", () => {
+        const levelId = card.getAttribute("data-level");
+        document.getElementById("levels-modal")?.classList.add("hidden");
+        ResourceColony.Audio.playResearch();
+        this.hide();
+        onSelectLevel?.(levelId);
+      });
+    });
+  },
+
   init(callbacks = {}) {
     this.overlay = document.getElementById("main-menu");
     this.canvas = document.getElementById("menu-bg-canvas");
@@ -45,6 +126,7 @@ ResourceColony.Menu = {
     });
 
     document.getElementById("menu-btn-levels")?.addEventListener("click", () => {
+      this.renderLevels(callbacks.onSelectLevel);
       document.getElementById("levels-modal")?.classList.remove("hidden");
     });
 
@@ -60,16 +142,8 @@ ResourceColony.Menu = {
       document.getElementById("exit-modal")?.classList.remove("hidden");
     });
 
-    // Level selection cards
-    document.querySelectorAll(".level-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        const level = card.getAttribute("data-level");
-        document.getElementById("levels-modal")?.classList.add("hidden");
-        ResourceColony.Audio.playResearch();
-        this.hide();
-        callbacks.onSelectLevel?.(level);
-      });
-    });
+    // Initial level list render
+    this.renderLevels(callbacks.onSelectLevel);
 
     // Settings controls
     const soundToggle = document.getElementById("setting-sound");

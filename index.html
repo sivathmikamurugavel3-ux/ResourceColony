@@ -44,30 +44,16 @@
     <!-- Menu Sub-Modals -->
     <div id="levels-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
       <div class="modal-backdrop" data-close="levels-modal"></div>
-      <div class="modal-content menu-modal">
+      <div class="modal-content menu-modal levels-modal-wide">
         <div class="modal-header">
-          <h2 id="levels-title">Level Selection</h2>
-          <button class="modal-close" data-close="levels-modal">✕</button>
+          <div>
+            <h2 id="levels-title">Level Selection</h2>
+            <p class="modal-subtitle">Complete each level to unlock the next frontier. Replay completed levels anytime.</p>
+          </div>
+          <button class="ctrl-btn" data-close="levels-modal">← Back to Menu</button>
         </div>
-        <div class="level-grid">
-          <button class="level-card" data-level="verdant">
-            <span class="level-tag easy">Easy</span>
-            <h3>Verdant Valley</h3>
-            <p>Lush green meadows, generous timber, and calm energy demand.</p>
-            <div class="level-bonus">Starting: 120 Wood • 80 Stone • 100 Food</div>
-          </button>
-          <button class="level-card" data-level="solar">
-            <span class="level-tag normal">Normal</span>
-            <h3>Solar Plateau</h3>
-            <p>Balanced terrain with rich rock outcrops and bright daylight cycles.</p>
-            <div class="level-bonus">Starting: 90 Wood • 90 Stone • 80 Food</div>
-          </button>
-          <button class="level-card" data-level="iron">
-            <span class="level-tag hard">Hard</span>
-            <h3>Iron Ridge</h3>
-            <p>Mineral-dense frontier with scarce food and tougher starting supplies.</p>
-            <div class="level-bonus">Starting: 65 Wood • 60 Stone • 50 Iron</div>
-          </button>
+        <div id="level-categories" class="level-categories">
+          <!-- Populated dynamically by js/ui/menu.js -->
         </div>
       </div>
     </div>
