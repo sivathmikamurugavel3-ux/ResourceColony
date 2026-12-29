@@ -66,19 +66,21 @@ ResourceColony.Engine = {
     scoreRate += s.population * 0.25 + s.research.length * 1.2;
     s.score += scoreRate * dt;
 
-    // Level 2 cloudburst & Level 4 power interruption hazards
-    if (s.currentLevel === "meadow" || s.currentLevel === "basin") {
-      s.hazardTimer = (s.hazardTimer ?? 32) - dt;
+    // Dynamic environmental & grid hazards across Meadow (L2), Basin (L4), Iron Ridge (L5), and Obsidian (L6)
+    if (s.currentLevel === "meadow" || s.currentLevel === "basin" || s.currentLevel === "iron" || s.currentLevel === "obsidian") {
+      s.hazardTimer = (s.hazardTimer ?? 30) - dt;
       if (s.hazardTimer <= 0) {
         s.hazardActive = !s.hazardActive;
-        s.hazardTimer = s.hazardActive ? 10 : 30;
+        s.hazardTimer = s.hazardActive ? 11 : 28;
         if (s.hazardActive) {
-          const msg = s.currentLevel === "basin"
-            ? "⚠ Power Interruption! Grid brownout — build extra generators!"
-            : "⚠ Hazard: Passing Cloudburst! Solar output reduced temporarily.";
+          const msg =
+            s.currentLevel === "basin" ? "⚠ Power Interruption! Grid brownout — build extra generators!" :
+            s.currentLevel === "iron" ? "⚠ Severe Dust Storm! Solar & mining output reduced." :
+            s.currentLevel === "obsidian" ? "⚠ Frontier Storm! Energy, food, and mining strained." :
+            "⚠ Hazard: Passing Cloudburst! Solar output reduced temporarily.";
           this.onToast(msg, "warn");
         } else {
-          this.onToast(s.currentLevel === "basin" ? "Grid stabilized! Power restored." : "Skies cleared! Solar panels back at full power.");
+          this.onToast("Conditions stabilized! Production restored.");
         }
       }
     } else {
