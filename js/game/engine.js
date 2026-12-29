@@ -124,10 +124,26 @@ ResourceColony.Engine = {
         (lvlId === "obsidian" && s.resources.iron >= 150 && s.resources.science >= 60);
       if (done) {
         s.levelComplete = true;
+        s.paused = true;
         s.score = (s.score || 0) + 500;
         ResourceColony.Menu?.completeLevel(lvlId);
-        ResourceColony.Audio.playResearch();
-        this.onToast(`🎉 Level Complete! Next level unlocked (+500 Score).`);
+        ResourceColony.Audio.playVictory();
+        ResourceColony.Modals?.showEndScreen(s, true, "All objectives achieved with a stable colony!");
+      } else {
+        // Check losing conditions
+        s.zeroFoodTimer = s.resources.food <= 0 ? (s.zeroFoodTimer || 0) + dt : 0;
+        let failReason = "";
+        if (s.zeroFoodTimer >= 20) failReason = "Food remained at zero for too long.";
+        else if (s.population < 2) failReason = "Population fell below the survival limit.";
+        else if (s.happiness <= 0) failReason = "Colony stability dropped to zero.";
+        else if (s.timeRemaining <= 0) failReason = "The countdown timer expired before objectives were completed.";
+
+        if (failReason) {
+          s.levelComplete = true;
+          s.paused = true;
+          ResourceColony.Audio.playDefeat();
+          ResourceColony.Modals?.showEndScreen(s, false, failReason);
+        }
       }
     }
 

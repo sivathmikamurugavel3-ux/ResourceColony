@@ -64,4 +64,51 @@ ResourceColony.Modals = {
     this.toastContainer.appendChild(div);
     setTimeout(() => div.remove(), 2900);
   },
+
+  showEndScreen(state, isVictory, reason = "") {
+    let modal = document.getElementById("end-screen-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "end-screen-modal";
+      modal.className = "modal";
+      document.body.appendChild(modal);
+    }
+    const levels = ResourceColony.Config.LEVELS || [];
+    const idx = levels.findIndex((l) => l.id === state.currentLevel);
+    const nextLvl = idx >= 0 && idx < levels.length - 1 ? levels[idx + 1] : null;
+    const title = isVictory ? "🎉 Victory — Colony Thriving!" : "⚠ Colony Collapsed — Defeat";
+    const color = isVictory ? "#34d399" : "#f87171";
+
+    modal.innerHTML = `
+      <div class="modal-backdrop"></div>
+      <div class="modal-content" style="text-align:center;max-width:440px;">
+        <h2 style="color:${color};margin-bottom:6px;">${title}</h2>
+        ${reason ? `<p style="color:#cbd5e1;font-size:13px;margin-bottom:12px;">${reason}</p>` : ""}
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;line-height:1.8;">
+          <div><strong>Final Score:</strong> ★ ${Math.floor(state.score || 0)}</div>
+          <div><strong>Population:</strong> ${state.population}/${state.maxPopulation}</div>
+          <div><strong>Happiness:</strong> ${state.happiness ?? 0}%</div>
+          <div><strong>Food / Energy:</strong> ${Math.floor(state.resources.food)} Food • ${Math.floor(state.resources.energy)} Energy</div>
+        </div>
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button id="end-btn-replay" class="ctrl-btn">↻ Replay Level</button>
+          ${isVictory && nextLvl ? `<button id="end-btn-next" class="ctrl-btn accent">Next: ${nextLvl.name} →</button>` : ""}
+          <button id="end-btn-menu" class="ctrl-btn">Main Menu</button>
+        </div>
+      </div>`;
+    modal.classList.remove("hidden");
+
+    document.getElementById("end-btn-replay")?.addEventListener("click", () => {
+      modal.classList.add("hidden");
+      ResourceColony.Menu?.onSelectLevelCb?.(state.currentLevel || "verdant");
+    });
+    document.getElementById("end-btn-next")?.addEventListener("click", () => {
+      modal.classList.add("hidden");
+      if (nextLvl) ResourceColony.Menu?.onSelectLevelCb?.(nextLvl.id);
+    });
+    document.getElementById("end-btn-menu")?.addEventListener("click", () => {
+      modal.classList.add("hidden");
+      ResourceColony.Menu?.show();
+    });
+  },
 };
