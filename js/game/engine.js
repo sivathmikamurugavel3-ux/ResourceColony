@@ -66,6 +66,41 @@ ResourceColony.Engine = {
     scoreRate += s.population * 0.25 + s.research.length * 1.2;
     s.score += scoreRate * dt;
 
+    // Level 2 dynamic environmental hazard (brief passing dust/cloudburst)
+    if (s.currentLevel === "meadow") {
+      s.hazardTimer = (s.hazardTimer ?? 32) - dt;
+      if (s.hazardTimer <= 0) {
+        s.hazardActive = !s.hazardActive;
+        s.hazardTimer = s.hazardActive ? 10 : 30;
+        if (s.hazardActive) {
+          this.onToast("⚠ Hazard: Passing Cloudburst! Solar output reduced temporarily.", "warn");
+        } else {
+          this.onToast("Skies cleared! Solar panels back at full power.");
+        }
+      }
+    } else {
+      s.hazardActive = false;
+    }
+
+    // Check level completion objectives (unlocks next level)
+    if (!s.levelComplete) {
+      const lvlId = s.currentLevel || "verdant";
+      const done =
+        (lvlId === "verdant" && s.resources.wood >= 180 && s.population >= 8) ||
+        (lvlId === "meadow" && s.resources.food >= 160 && s.population >= 10) ||
+        (lvlId === "solar" && s.resources.stone >= 150 && s.resources.energy >= 120) ||
+        (lvlId === "basin" && s.resources.wood >= 220 && s.resources.science >= 25) ||
+        (lvlId === "iron" && s.resources.iron >= 110 && s.population >= 12) ||
+        (lvlId === "obsidian" && s.resources.iron >= 150 && s.resources.science >= 60);
+      if (done) {
+        s.levelComplete = true;
+        s.score = (s.score || 0) + 500;
+        ResourceColony.Menu?.completeLevel(lvlId);
+        ResourceColony.Audio.playResearch();
+        this.onToast(`🎉 Level Complete! Next level unlocked (+500 Score).`);
+      }
+    }
+
     // Day / night cycle
     s.timeOfDay += dt / cfg.DAY_DURATION;
     if (s.timeOfDay >= 1) {
@@ -225,7 +260,7 @@ ResourceColony.Engine = {
 
     // Slight solar dip at night
     const isNight = s.timeOfDay > 0.72 || s.timeOfDay < 0.12;
-    const solarMult = isNight ? (this.hasTech("solar_storage") ? 0.8 : 0.45) : 1;
+    const solarMult = (isNight ? (this.hasTech("solar_storage") ? 0.8 : 0.45) : 1) * (s.hazardActive ? 0.55 : 1);
 
     // First pass: count workers assigned/needed, housing & storage capacity
     let totalAssignedWorkers = 0;
