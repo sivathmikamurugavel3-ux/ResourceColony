@@ -66,16 +66,19 @@ ResourceColony.Engine = {
     scoreRate += s.population * 0.25 + s.research.length * 1.2;
     s.score += scoreRate * dt;
 
-    // Level 2 dynamic environmental hazard (brief passing dust/cloudburst)
-    if (s.currentLevel === "meadow") {
+    // Level 2 cloudburst & Level 4 power interruption hazards
+    if (s.currentLevel === "meadow" || s.currentLevel === "basin") {
       s.hazardTimer = (s.hazardTimer ?? 32) - dt;
       if (s.hazardTimer <= 0) {
         s.hazardActive = !s.hazardActive;
         s.hazardTimer = s.hazardActive ? 10 : 30;
         if (s.hazardActive) {
-          this.onToast("⚠ Hazard: Passing Cloudburst! Solar output reduced temporarily.", "warn");
+          const msg = s.currentLevel === "basin"
+            ? "⚠ Power Interruption! Grid brownout — build extra generators!"
+            : "⚠ Hazard: Passing Cloudburst! Solar output reduced temporarily.";
+          this.onToast(msg, "warn");
         } else {
-          this.onToast("Skies cleared! Solar panels back at full power.");
+          this.onToast(s.currentLevel === "basin" ? "Grid stabilized! Power restored." : "Skies cleared! Solar panels back at full power.");
         }
       }
     } else {
@@ -347,9 +350,11 @@ ResourceColony.Engine = {
           if (res === "energy") energyProduction += val;
         }
 
+        const energyDemandMult = s.currentLevel === "basin" ? 1.25 : 1;
         for (const [res, amt] of Object.entries(def.consumes || {})) {
-          rates[res] -= amt;
-          if (res === "energy") energyConsumption += amt;
+          const val = res === "energy" ? amt * energyDemandMult : amt;
+          rates[res] -= val;
+          if (res === "energy") energyConsumption += val;
         }
       }
     }
@@ -360,10 +365,11 @@ ResourceColony.Engine = {
     s.energyConsumption = energyConsumption;
     s.energyShortage = energyShortage;
     if (energyShortage && energyConsumption > 0) {
-      rates.wood *= 0.5;
-      rates.stone *= 0.5;
-      rates.iron *= 0.5;
-      rates.science *= 0.5;
+      const penalty = s.currentLevel === "basin" ? 0.25 : 0.5;
+      rates.wood *= penalty;
+      rates.stone *= penalty;
+      rates.iron *= penalty;
+      rates.science *= penalty;
     }
 
     // Colonists eat food steadily (higher demand on Medium/Hard levels)
