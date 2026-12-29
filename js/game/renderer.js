@@ -266,6 +266,17 @@ ResourceColony.Renderer = {
       ctx.strokeStyle = "#7dd3fc";
       ctx.lineWidth = 1;
       ctx.strokeRect(px + 10, py + 11, ts - 20, ts - 22);
+    } else if (b.type === "generator") {
+      const pulse = 0.55 + Math.sin(elapsed * 5 + tile.x) * 0.4;
+      ctx.fillStyle = "#164e63";
+      ctx.fillRect(px + 10, py + 10, ts - 20, ts - 20);
+      ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(px + ts / 2, py + ts / 2, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#67e8f9";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(px + 10, py + 10, ts - 20, ts - 20);
     } else if (b.type === "storage") {
       ctx.fillStyle = "#334155";
       ctx.fillRect(px + 10, py + 11, ts - 20, ts - 22);

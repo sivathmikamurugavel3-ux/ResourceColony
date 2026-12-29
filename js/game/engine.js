@@ -204,6 +204,9 @@ ResourceColony.Engine = {
     s.workersAssigned = Math.min(s.population, totalWorkersNeeded);
     s.farmCount = farmCount;
 
+    let energyProduction = 0;
+    let energyConsumption = 0;
+
     // Second pass: compute production & consumption
     for (let y = 0; y < cfg.GRID_ROWS; y++) {
       for (let x = 0; x < cfg.GRID_COLS; x++) {
@@ -227,12 +230,26 @@ ResourceColony.Engine = {
           }
           rates[res] += val;
           if (res === "food") foodProduction += val;
+          if (res === "energy") energyProduction += val;
         }
 
         for (const [res, amt] of Object.entries(def.consumes || {})) {
           rates[res] -= amt;
+          if (res === "energy") energyConsumption += amt;
         }
       }
+    }
+
+    // Detect energy shortage and apply output penalty to powered buildings
+    const energyShortage = energyConsumption > energyProduction || s.resources.energy <= 0;
+    s.energyProduction = energyProduction;
+    s.energyConsumption = energyConsumption;
+    s.energyShortage = energyShortage;
+    if (energyShortage && energyConsumption > 0) {
+      rates.wood *= 0.5;
+      rates.stone *= 0.5;
+      rates.iron *= 0.5;
+      rates.science *= 0.5;
     }
 
     // Colonists eat food steadily

@@ -160,6 +160,18 @@ ResourceColony.Config = {
       workers: 0,
       color: "#0ea5e9",
     },
+    generator: {
+      id: "generator",
+      name: "Power Generator",
+      role: "Power",
+      desc: "Reliable day-and-night generator producing +9 Energy/s.",
+      cost: { wood: 35, stone: 35, iron: 20 },
+      allowedTerrain: ["grass", "rock"],
+      produces: { energy: 9 },
+      consumes: {},
+      workers: 1,
+      color: "#06b6d4",
+    },
     habitat: {
       id: "habitat",
       name: "Habitat Pod",
