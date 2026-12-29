@@ -385,6 +385,19 @@ ResourceColony.Engine = {
     this.recomputeStats();
     ResourceColony.Audio.playBuild();
 
+    // Level 1 two-step tutorial progression
+    if ((s.currentLevel || "verdant") === "verdant" && !s.tutorialDone) {
+      if (!s.tutorialStep && buildId === "farm") {
+        s.tutorialStep = 1;
+        this.onToast("Tutorial 1/2 complete! Next: build a Solar Array or Power Generator.");
+      } else if (s.tutorialStep === 1 && (buildId === "solar" || buildId === "generator")) {
+        s.tutorialStep = 2;
+        s.tutorialDone = true;
+        s.score = (s.score || 0) + 100;
+        this.onToast("Tutorial complete! Balance food, energy, and population (+100 Score).");
+      }
+    }
+
     const ts = cfg.TILE_SIZE;
     this.spawnBurst(x * ts + ts / 2, y * ts + ts / 2, def.color, 10);
     this.spawnFloatingText(x * ts + ts / 2, y * ts + 10, `+ ${def.name}`, "#e2e8f0");

@@ -149,7 +149,11 @@
       ResourceColony.Engine.recomputeStats();
       refreshUI(state);
       updateSpeedButtons();
-      ResourceColony.Modals.showToast(`Level ${level.num}: ${level.name} — ${level.goalText}`);
+      if (level.id === "verdant") {
+        ResourceColony.Modals.showToast("Tutorial 1/2: Build a Hydro Farm to increase food production!");
+      } else {
+        ResourceColony.Modals.showToast(`Level ${level.num}: ${level.name} — ${level.goalText}`);
+      }
     },
     onDefaultSpeed: (spd) => {
       state.speed = spd;
