@@ -185,6 +185,18 @@ ResourceColony.Config = {
       workers: 2,
       color: "#8b5cf6",
     },
+    storage: {
+      id: "storage",
+      name: "Storage Depot",
+      role: "Logistics",
+      desc: "Central warehouse for organizing timber, stone, and iron reserves.",
+      cost: { wood: 30, stone: 25 },
+      allowedTerrain: ["grass"],
+      produces: {},
+      consumes: {},
+      workers: 0,
+      color: "#475569",
+    },
   },
 
   TECHS: [

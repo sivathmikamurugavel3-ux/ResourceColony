@@ -19,16 +19,28 @@ ResourceColony.State = {
       grid.push(row);
     }
 
-    // Place Colony Hub in the center on guaranteed grass
+    // Place Colony Hub and starter infrastructure (farm, solar generator, storage) in the center
     const cx = Math.floor(cfg.GRID_COLS / 2);
     const cy = Math.floor(cfg.GRID_ROWS / 2);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
         const t = grid[cy + dy]?.[cx + dx];
         if (t) t.terrain = "grass";
       }
     }
     grid[cy][cx].building = { type: "hub", level: 1, builtAt: 0 };
+    if (grid[cy][cx - 1]) grid[cy][cx - 1].building = { type: "farm", level: 1, builtAt: 0 };
+    if (grid[cy][cx + 1]) grid[cy][cx + 1].building = { type: "solar", level: 1, builtAt: 0 };
+    if (grid[cy + 1]?.[cx]) grid[cy + 1][cx].building = { type: "storage", level: 1, builtAt: 0 };
+
+    // Mark road tiles around the central colony plaza
+    const roadCoords = [
+      [cx - 2, cy], [cx + 2, cy], [cx, cy - 1], [cx, cy + 2],
+      [cx - 1, cy - 1], [cx + 1, cy - 1], [cx - 1, cy + 1], [cx + 1, cy + 1],
+    ];
+    for (const [rx, ry] of roadCoords) {
+      if (grid[ry]?.[rx]) grid[ry][rx].road = true;
+    }
 
     // Seed a few nearby starter resource tiles
     if (grid[cy - 2]?.[cx - 3]) grid[cy - 2][cx - 3].terrain = "forest";

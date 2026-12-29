@@ -16,11 +16,14 @@ ResourceColony.Renderer = {
 
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Draw tiles
+    // Draw tiles, roads, and buildings
     for (let y = 0; y < cfg.GRID_ROWS; y++) {
       for (let x = 0; x < cfg.GRID_COLS; x++) {
         const tile = state.grid[y][x];
         this.drawTerrain(ctx, tile, x * ts, y * ts, ts, state.elapsed);
+        if (tile.road) {
+          this.drawRoad(ctx, x * ts, y * ts, ts);
+        }
         if (tile.building) {
           this.drawBuilding(ctx, tile, x * ts, y * ts, ts, state.elapsed);
         }
@@ -113,12 +116,32 @@ ResourceColony.Renderer = {
     }
     ctx.globalAlpha = 1;
 
+    // Subtle drifting cloud shadows for environmental depth
+    ctx.fillStyle = "rgba(8, 18, 32, 0.14)";
+    for (let i = 0; i < 3; i++) {
+      const cx = (((state.elapsed * (10 + i * 3)) + i * 340) % (this.canvas.width + 260)) - 130;
+      const cy = 110 + i * 180;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 110 + i * 20, 46 + i * 8, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Subtle day/night atmospheric tint
     const dusk = Math.max(0, Math.sin(state.timeOfDay * Math.PI * 2 - Math.PI) * 0.24);
     if (dusk > 0.01) {
       ctx.fillStyle = `rgba(10, 20, 48, ${dusk.toFixed(3)})`;
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
+  },
+
+  drawRoad(ctx, px, py, ts) {
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(px + 5, py + 5, ts - 10, ts - 10);
+    // Center dashed lane mark
+    ctx.fillStyle = "rgba(226, 232, 240, 0.28)";
+    ctx.fillRect(px + ts / 2 - 4, py + ts / 2 - 1, 8, 2);
   },
 
   drawTerrain(ctx, tile, px, py, ts, elapsed) {
@@ -216,21 +239,47 @@ ResourceColony.Renderer = {
     ctx.textBaseline = "middle";
 
     if (b.type === "hub") {
+      // Top-down futuristic command dome
       const pulse = 0.75 + Math.sin(elapsed * 3) * 0.25;
+      ctx.fillStyle = "#0ea5e9";
+      ctx.beginPath();
+      ctx.arc(px + ts / 2, py + ts / 2, 13, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = `rgba(224, 242, 254, ${pulse})`;
       ctx.beginPath();
-      ctx.arc(px + ts / 2, py + ts / 2, 7, 0, Math.PI * 2);
+      ctx.arc(px + ts / 2, py + ts / 2, 6, 0, Math.PI * 2);
       ctx.fill();
+    } else if (b.type === "farm") {
+      ctx.fillStyle = "#14532d";
+      ctx.fillRect(px + 10, py + 11, ts - 20, ts - 22);
+      const sway = Math.sin(elapsed * 2.5 + tile.x) * 1.2;
+      ctx.fillStyle = "#4ade80";
+      for (let r = 0; r < 3; r++) {
+        ctx.fillRect(px + 12 + sway, py + 14 + r * 8, ts - 24, 4);
+      }
+    } else if (b.type === "solar") {
+      const shimmer = 0.35 + Math.sin(elapsed * 3 + tile.x + tile.y) * 0.2;
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(px + 10, py + 11, ts - 20, ts - 22);
+      ctx.fillStyle = `rgba(224, 242, 254, ${shimmer})`;
+      ctx.fillRect(px + 12, py + 13, ts - 24, 6);
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 10, py + 11, ts - 20, ts - 22);
+    } else if (b.type === "storage") {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(px + 10, py + 11, ts - 20, ts - 22);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(px + 13, py + 14, 9, 9);
+      ctx.fillRect(px + 26, py + 14, 9, 9);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(px + 13, py + 26, 22, 6);
     } else if (b.type === "lumber") {
       ctx.fillText("🪵", px + ts / 2, py + ts / 2 + 1);
     } else if (b.type === "quarry") {
       ctx.fillText("🪨", px + ts / 2, py + ts / 2 + 1);
-    } else if (b.type === "farm") {
-      ctx.fillText("🌾", px + ts / 2, py + ts / 2 + 1);
     } else if (b.type === "mine") {
       ctx.fillText("⛏", px + ts / 2, py + ts / 2 + 1);
-    } else if (b.type === "solar") {
-      ctx.fillText("⚡", px + ts / 2, py + ts / 2 + 1);
     } else if (b.type === "habitat") {
       ctx.fillText("🏠", px + ts / 2, py + ts / 2 + 1);
     } else if (b.type === "lab") {
