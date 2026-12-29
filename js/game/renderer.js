@@ -126,6 +126,16 @@ ResourceColony.Renderer = {
       ctx.fill();
     }
 
+    // Moving colony cargo rover along the central horizontal road
+    const roverY = Math.floor(cfg.GRID_ROWS / 2) * ts + ts * 0.5;
+    const roverX = ((state.elapsed * 32) % (this.canvas.width + 40)) - 20;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(roverX - 7, roverY + 2, 16, 7);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(roverX - 8, roverY - 4, 16, 8);
+    ctx.fillStyle = "#e0f2fe";
+    ctx.fillRect(roverX + 3, roverY - 3, 4, 6);
+
     // Subtle day/night atmospheric tint
     const dusk = Math.max(0, Math.sin(state.timeOfDay * Math.PI * 2 - Math.PI) * 0.24);
     if (dusk > 0.01) {
