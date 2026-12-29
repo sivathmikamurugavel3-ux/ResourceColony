@@ -128,8 +128,48 @@
     ResourceColony.Modals.showToast("New colony initialized.");
   });
 
+  // Start paused while on the main menu
+  state.paused = true;
+
+  // Initialize main menu with animated colony background
+  ResourceColony.Menu.init({
+    onPlay: () => {
+      state.paused = false;
+      updateSpeedButtons();
+      ResourceColony.Modals.showToast("Colony online! Select a building to expand.");
+    },
+    onSelectLevel: (level) => {
+      localStorage.removeItem(cfg.SAVE_KEY);
+      state = ResourceColony.State.createNew();
+      if (level === "verdant") {
+        state.resources = { wood: 120, stone: 80, food: 100, iron: 20, energy: 45, science: 0 };
+      } else if (level === "solar") {
+        state.resources = { wood: 90, stone: 90, food: 80, iron: 25, energy: 55, science: 0 };
+      } else if (level === "iron") {
+        state.resources = { wood: 65, stone: 60, food: 65, iron: 50, energy: 35, science: 0 };
+      }
+      state.paused = false;
+      ResourceColony.Engine.state = state;
+      ResourceColony.Engine.recomputeStats();
+      refreshUI(state);
+      updateSpeedButtons();
+      const label = level === "verdant" ? "Verdant Valley" : level === "solar" ? "Solar Plateau" : "Iron Ridge";
+      ResourceColony.Modals.showToast(`Loaded ${label}!`);
+    },
+    onDefaultSpeed: (spd) => {
+      state.speed = spd;
+      updateSpeedButtons();
+    },
+  });
+
+  // Return to Main Menu button in HUD
+  document.getElementById("btn-menu")?.addEventListener("click", () => {
+    state.paused = true;
+    updateSpeedButtons();
+    ResourceColony.Menu.show();
+  });
+
   // Initial render
   refreshUI(state);
   updateSpeedButtons();
-  ResourceColony.Modals.showToast("Welcome to Resource Colony! Select a building to expand.");
 })();

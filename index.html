@@ -7,6 +7,124 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <!-- Futuristic Strategy-Game Main Menu -->
+  <div id="main-menu" class="menu-overlay">
+    <canvas id="menu-bg-canvas"></canvas>
+    <div class="menu-vignette"></div>
+
+    <div class="menu-content">
+      <div class="menu-badge">COLONY STRATEGY SIMULATION</div>
+      <h1 class="menu-title">Resource <span>Colony</span></h1>
+      <p class="menu-tagline">Build a thriving futuristic outpost across lush, solar-powered worlds.</p>
+
+      <nav class="menu-buttons" aria-label="Main Menu">
+        <button id="menu-btn-play" class="menu-btn primary">
+          <span class="menu-btn-icon">▶</span>
+          <span>Play</span>
+        </button>
+        <button id="menu-btn-levels" class="menu-btn">
+          <span class="menu-btn-icon">🗺</span>
+          <span>Level Selection</span>
+        </button>
+        <button id="menu-btn-howto" class="menu-btn">
+          <span class="menu-btn-icon">?</span>
+          <span>How to Play</span>
+        </button>
+        <button id="menu-btn-settings" class="menu-btn">
+          <span class="menu-btn-icon">⚙</span>
+          <span>Settings</span>
+        </button>
+        <button id="menu-btn-exit" class="menu-btn danger">
+          <span class="menu-btn-icon">⏻</span>
+          <span>Exit</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Menu Sub-Modals -->
+    <div id="levels-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="modal-backdrop" data-close="levels-modal"></div>
+      <div class="modal-content menu-modal">
+        <div class="modal-header">
+          <h2 id="levels-title">Level Selection</h2>
+          <button class="modal-close" data-close="levels-modal">✕</button>
+        </div>
+        <div class="level-grid">
+          <button class="level-card" data-level="verdant">
+            <span class="level-tag easy">Easy</span>
+            <h3>Verdant Valley</h3>
+            <p>Lush green meadows, generous timber, and calm energy demand.</p>
+            <div class="level-bonus">Starting: 120 Wood • 80 Stone • 100 Food</div>
+          </button>
+          <button class="level-card" data-level="solar">
+            <span class="level-tag normal">Normal</span>
+            <h3>Solar Plateau</h3>
+            <p>Balanced terrain with rich rock outcrops and bright daylight cycles.</p>
+            <div class="level-bonus">Starting: 90 Wood • 90 Stone • 80 Food</div>
+          </button>
+          <button class="level-card" data-level="iron">
+            <span class="level-tag hard">Hard</span>
+            <h3>Iron Ridge</h3>
+            <p>Mineral-dense frontier with scarce food and tougher starting supplies.</p>
+            <div class="level-bonus">Starting: 65 Wood • 60 Stone • 50 Iron</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="howto-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="modal-backdrop" data-close="howto-modal"></div>
+      <div class="modal-content menu-modal">
+        <div class="modal-header">
+          <h2 id="howto-title">How to Play</h2>
+          <button class="modal-close" data-close="howto-modal">✕</button>
+        </div>
+        <div class="howto-list">
+          <div class="howto-item"><strong>1. Gather Resources:</strong> Build Lumber Mills on Forests, Quarries on Rock, and Iron Mines on Iron Veins for bonus output.</div>
+          <div class="howto-item"><strong>2. Power &amp; Food:</strong> Keep Energy positive with Solar Arrays and feed colonists with Hydro Farms.</div>
+          <div class="howto-item"><strong>3. Grow &amp; Research:</strong> Construct Habitat Pods for more colonists and Research Labs to unlock upgrades.</div>
+          <div class="howto-item"><strong>4. Controls:</strong> Click to build or inspect • Shift+Click to place multiple • Right-click or Esc to cancel • Space to pause.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-backdrop" data-close="settings-modal"></div>
+      <div class="modal-content menu-modal">
+        <div class="modal-header">
+          <h2 id="settings-title">Settings</h2>
+          <button class="modal-close" data-close="settings-modal">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="setting-sound" checked />
+          </label>
+          <label class="setting-row">
+            <span>Ambient Menu Animation</span>
+            <input type="checkbox" id="setting-anim" checked />
+          </label>
+          <label class="setting-row">
+            <span>Default Game Speed</span>
+            <select id="setting-speed">
+              <option value="1">1× Normal</option>
+              <option value="2">2× Fast</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div id="exit-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <div class="modal-backdrop" data-close="exit-modal"></div>
+      <div class="modal-content menu-modal" style="text-align:center;">
+        <h2 id="exit-title" style="margin-bottom:8px;">Thanks for Playing</h2>
+        <p style="color:#cbd5e1;font-size:13px;margin-bottom:16px;">Your browser prevents pages from closing tabs automatically. You can safely close this tab or return to the menu.</p>
+        <button class="ctrl-btn accent" data-close="exit-modal">Return to Menu</button>
+      </div>
+    </div>
+  </div>
+
   <div id="app">
     <!-- Top HUD -->
     <header id="hud-top">
@@ -29,6 +147,7 @@
         <button id="btn-tech" class="ctrl-btn accent" title="Colony Research">Research</button>
         <button id="btn-mute" class="ctrl-btn" title="Toggle Sound">🔊</button>
         <button id="btn-save" class="ctrl-btn" title="Save Colony">Save</button>
+        <button id="btn-menu" class="ctrl-btn" title="Main Menu">Menu</button>
         <button id="btn-reset" class="ctrl-btn danger" title="New Colony">Reset</button>
       </div>
     </header>
@@ -88,6 +207,7 @@
   <script src="js/ui/hud.js"></script>
   <script src="js/ui/buildPanel.js"></script>
   <script src="js/ui/modals.js"></script>
+  <script src="js/ui/menu.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
