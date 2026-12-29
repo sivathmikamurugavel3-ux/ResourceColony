@@ -55,15 +55,46 @@ ResourceColony.Engine = {
       s.resources[key] = Math.max(0, s.resources[key] + s.rates[key] * dt);
     }
 
-    // Population growth if housing and food allow
-    if (s.population < s.maxPopulation && s.resources.food >= 20) {
-      s.growthTimer += dt;
-      if (s.growthTimer >= 18) {
+    // Dynamic population growth/decline based on food, energy, and housing
+    const hasHousing = s.population < s.maxPopulation;
+    const foodOk = s.resources.food >= 15;
+    const energyOk = s.resources.energy >= 5;
+    let growthRatePerMin = 0;
+
+    if (s.resources.food <= 0 || s.resources.energy <= 0) {
+      growthRatePerMin = -2.0; // Starvation or power outage
+    } else if (s.population > s.maxPopulation) {
+      growthRatePerMin = -1.5; // Overcrowding
+    } else if (hasHousing && foodOk && energyOk) {
+      growthRatePerMin = s.resources.food >= 60 && s.rates.food >= 0 ? 3.0 : 1.5;
+    }
+    s.growthRate = growthRatePerMin;
+
+    if (growthRatePerMin !== 0) {
+      s.growthTimer += (growthRatePerMin / 60) * dt;
+      if (s.growthTimer >= 1) {
         s.growthTimer = 0;
-        s.population += 1;
-        this.spawnColonist();
-        this.onToast(`A new colonist arrived! (${s.population}/${s.maxPopulation})`);
+        if (s.population < s.maxPopulation) {
+          s.population += 1;
+          this.spawnColonist();
+          this.onToast(`New colonist arrived! (${s.population}/${s.maxPopulation})`);
+        }
+      } else if (s.growthTimer <= -1) {
+        s.growthTimer = 0;
+        if (s.population > 1) {
+          s.population -= 1;
+          if (s.colonists.length > s.population) s.colonists.pop();
+          this.onToast(`A colonist left due to harsh conditions! (${s.population}/${s.maxPopulation})`, "warn");
+        }
       }
+    }
+
+    // Keep visible citizen sprites synced with population count
+    while (s.colonists.length < Math.min(s.population, 30)) {
+      this.spawnColonist();
+    }
+    while (s.colonists.length > s.population && s.colonists.length > 0) {
+      s.colonists.pop();
     }
 
     // Animate colonists wandering between tiles

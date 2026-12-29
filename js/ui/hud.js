@@ -37,7 +37,11 @@ ResourceColony.HUD = {
       state.timeOfDay < 0.65 ? "Daylight" :
       state.timeOfDay < 0.8 ? "Dusk" : "Night";
     this.dayEl.textContent = `Day ${state.day} • ${phase}`;
-    this.popEl.textContent = `Colonists: ${state.population} / ${state.maxPopulation}`;
+    const gRate = typeof state.growthRate === "number" ? state.growthRate : 0;
+    const gSign = gRate > 0 ? "+" : "";
+    const gLabel = gRate > 0 ? "Growing" : gRate < 0 ? "Declining" : "Stable";
+    const freeBeds = Math.max(0, state.maxPopulation - state.population);
+    this.popEl.textContent = `Colonists: ${state.population}/${state.maxPopulation} (Free: ${freeBeds}) • Growth: ${gSign}${gRate.toFixed(1)}/min (${gLabel})`;
 
     if (state.hoverTile) {
       const t = state.grid[state.hoverTile.y]?.[state.hoverTile.x];
