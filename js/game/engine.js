@@ -1,0 +1,306 @@
+window.ResourceColony = window.ResourceColony || {};
+
+ResourceColony.Engine = {
+  state: null,
+  lastTime: 0,
+  uiTimer: 0,
+  onUIUpdate: null,
+  onToast: null,
+
+  init(state, callbacks = {}) {
+    this.state = state;
+    this.onUIUpdate = callbacks.onUIUpdate || (() => {});
+    this.onToast = callbacks.onToast || (() => {});
+    this.recomputeStats();
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  loop(now) {
+    const rawDt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
+    this.lastTime = now;
+
+    const dt = this.state.paused ? 0 : rawDt * this.state.speed;
+    if (dt > 0) {
+      this.update(dt);
+    }
+
+    ResourceColony.Renderer.render(this.state);
+
+    this.uiTimer += rawDt;
+    if (this.uiTimer >= 0.15) {
+      this.uiTimer = 0;
+      this.onUIUpdate(this.state);
+    }
+
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  update(dt) {
+    const s = this.state;
+    const cfg = ResourceColony.Config;
+    s.elapsed += dt;
+
+    // Day / night cycle
+    s.timeOfDay += dt / cfg.DAY_DURATION;
+    if (s.timeOfDay >= 1) {
+      s.timeOfDay -= 1;
+      s.day += 1;
+      this.onToast(`Day ${s.day} has begun.`);
+    }
+
+    // Apply resource rates
+    this.recomputeStats();
+    for (const key of Object.keys(s.resources)) {
+      s.resources[key] = Math.max(0, s.resources[key] + s.rates[key] * dt);
+    }
+
+    // Population growth if housing and food allow
+    if (s.population < s.maxPopulation && s.resources.food >= 20) {
+      s.growthTimer += dt;
+      if (s.growthTimer >= 18) {
+        s.growthTimer = 0;
+        s.population += 1;
+        this.spawnColonist();
+        this.onToast(`A new colonist arrived! (${s.population}/${s.maxPopulation})`);
+      }
+    }
+
+    // Animate colonists wandering between tiles
+    for (const c of s.colonists) {
+      const dx = c.tx - c.x;
+      const dy = c.ty - c.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.08) {
+        c.wait -= dt;
+        if (c.wait <= 0) {
+          const target = this.pickWalkTarget();
+          c.tx = target.x;
+          c.ty = target.y;
+          c.wait = 1.2 + Math.random() * 2.4;
+        }
+      } else {
+        c.x += (dx / dist) * c.speed * dt;
+        c.y += (dy / dist) * c.speed * dt;
+      }
+    }
+
+    // Update particles
+    for (let i = s.particles.length - 1; i >= 0; i--) {
+      const p = s.particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life <= 0) s.particles.splice(i, 1);
+    }
+
+    // Update floating texts
+    for (let i = s.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = s.floatingTexts[i];
+      ft.life -= dt;
+      ft.y += ft.vy * dt;
+      if (ft.life <= 0) s.floatingTexts.splice(i, 1);
+    }
+  },
+
+  pickWalkTarget() {
+    const cfg = ResourceColony.Config;
+    const built = [];
+    for (let y = 0; y < cfg.GRID_ROWS; y++) {
+      for (let x = 0; x < cfg.GRID_COLS; x++) {
+        if (this.state.grid[y][x].building) built.push({ x: x + 0.5, y: y + 0.5 });
+      }
+    }
+    if (built.length > 0 && Math.random() < 0.85) {
+      const pick = built[Math.floor(Math.random() * built.length)];
+      return { x: pick.x + (Math.random() - 0.5) * 0.5, y: pick.y + (Math.random() - 0.5) * 0.5 };
+    }
+    return {
+      x: 2 + Math.random() * (cfg.GRID_COLS - 4),
+      y: 2 + Math.random() * (cfg.GRID_ROWS - 4),
+    };
+  },
+
+  spawnColonist() {
+    const cx = Math.floor(ResourceColony.Config.GRID_COLS / 2) + 0.5;
+    const cy = Math.floor(ResourceColony.Config.GRID_ROWS / 2) + 0.5;
+    this.state.colonists.push({
+      x: cx,
+      y: cy,
+      tx: cx + (Math.random() - 0.5) * 2,
+      ty: cy + (Math.random() - 0.5) * 2,
+      speed: 1.2 + Math.random() * 0.6,
+      wait: 0.5,
+    });
+  },
+
+  hasTech(id) {
+    return this.state.research.includes(id);
+  },
+
+  recomputeStats() {
+    const s = this.state;
+    const cfg = ResourceColony.Config;
+    const rates = { wood: 0, stone: 0, food: 0, iron: 0, energy: 0, science: 0 };
+    let housing = 0;
+
+    // Slight solar dip at night
+    const isNight = s.timeOfDay > 0.72 || s.timeOfDay < 0.12;
+    const solarMult = isNight ? (this.hasTech("solar_storage") ? 0.8 : 0.45) : 1;
+
+    for (let y = 0; y < cfg.GRID_ROWS; y++) {
+      for (let x = 0; x < cfg.GRID_COLS; x++) {
+        const tile = s.grid[y][x];
+        if (!tile.building) continue;
+        const def = cfg.BUILDINGS[tile.building.type];
+        if (!def) continue;
+
+        if (def.housing) {
+          housing += def.housing + (tile.building.type === "habitat" && this.hasTech("colony_expansion") ? 2 : 0);
+        }
+
+        const bonus = def.bonusTerrain?.[tile.terrain] || {};
+        for (const [res, amt] of Object.entries(def.produces || {})) {
+          let val = amt + (bonus[res] || 0);
+          if ((tile.building.type === "lumber" || tile.building.type === "farm") && this.hasTech("efficient_axes")) {
+            val *= 1.35;
+          }
+          if ((tile.building.type === "quarry" || tile.building.type === "mine") && this.hasTech("deep_drilling")) {
+            val *= 1.4;
+          }
+          if (tile.building.type === "solar" && res === "energy") {
+            val *= solarMult * (this.hasTech("solar_storage") ? 1.35 : 1);
+          }
+          rates[res] += val;
+        }
+
+        for (const [res, amt] of Object.entries(def.consumes || {})) {
+          rates[res] -= amt;
+        }
+      }
+    }
+
+    // Colonists eat food steadily
+    rates.food -= s.population * 0.45;
+
+    s.rates = rates;
+    s.maxPopulation = Math.max(6, housing);
+  },
+
+  canAfford(cost) {
+    for (const [res, amt] of Object.entries(cost || {})) {
+      if ((this.state.resources[res] || 0) < amt) return false;
+    }
+    return true;
+  },
+
+  payCost(cost) {
+    for (const [res, amt] of Object.entries(cost || {})) {
+      this.state.resources[res] -= amt;
+    }
+  },
+
+  canPlaceBuilding(state, buildId, x, y) {
+    const cfg = ResourceColony.Config;
+    const def = cfg.BUILDINGS[buildId];
+    const tile = state.grid[y]?.[x];
+    if (!def || !tile || tile.building) return false;
+    if (!def.allowedTerrain.includes(tile.terrain)) return false;
+    return true;
+  },
+
+  placeBuilding(buildId, x, y) {
+    const s = this.state;
+    const cfg = ResourceColony.Config;
+    const def = cfg.BUILDINGS[buildId];
+    if (!def) return false;
+
+    if (!this.canPlaceBuilding(s, buildId, x, y)) {
+      ResourceColony.Audio.playError();
+      this.onToast(`Cannot place ${def.name} on that tile.`, "warn");
+      return false;
+    }
+    if (!this.canAfford(def.cost)) {
+      ResourceColony.Audio.playError();
+      this.onToast(`Not enough resources for ${def.name}.`, "error");
+      return false;
+    }
+
+    this.payCost(def.cost);
+    s.grid[y][x].building = { type: buildId, level: 1, builtAt: s.elapsed };
+    this.recomputeStats();
+    ResourceColony.Audio.playBuild();
+
+    const ts = cfg.TILE_SIZE;
+    this.spawnBurst(x * ts + ts / 2, y * ts + ts / 2, def.color, 10);
+    this.spawnFloatingText(x * ts + ts / 2, y * ts + 10, `+ ${def.name}`, "#e2e8f0");
+    this.onUIUpdate(s);
+    return true;
+  },
+
+  demolish(x, y) {
+    const tile = this.state.grid[y]?.[x];
+    if (!tile || !tile.building) return false;
+    if (tile.building.type === "hub") {
+      this.onToast("Colony Hub cannot be demolished.", "warn");
+      return false;
+    }
+    const def = ResourceColony.Config.BUILDINGS[tile.building.type];
+    // Refund 50% of build cost
+    for (const [res, amt] of Object.entries(def.cost || {})) {
+      this.state.resources[res] += Math.floor(amt * 0.5);
+    }
+    tile.building = null;
+    this.recomputeStats();
+    ResourceColony.Audio.playDemolish();
+    this.onToast(`${def.name} demolished (50% refunded).`);
+    this.onUIUpdate(this.state);
+    return true;
+  },
+
+  researchTech(techId) {
+    const tech = ResourceColony.Config.TECHS.find((t) => t.id === techId);
+    if (!tech || this.hasTech(techId)) return false;
+    if (!this.canAfford(tech.cost)) {
+      ResourceColony.Audio.playError();
+      this.onToast(`Insufficient resources for ${tech.name}.`, "error");
+      return false;
+    }
+    this.payCost(tech.cost);
+    this.state.research.push(techId);
+    this.recomputeStats();
+    ResourceColony.Audio.playResearch();
+    this.onToast(`Researched ${tech.name}!`);
+    this.onUIUpdate(this.state);
+    return true;
+  },
+
+  spawnBurst(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 25 + Math.random() * 45;
+      this.state.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 2.5 + Math.random() * 2,
+        color,
+        life: 0.45,
+        maxLife: 0.45,
+      });
+    }
+  },
+
+  spawnFloatingText(x, y, text, color = "#fff") {
+    this.state.floatingTexts.push({
+      x,
+      y,
+      text,
+      color,
+      vy: -22,
+      life: 1.2,
+      maxLife: 1.2,
+    });
+  },
+};

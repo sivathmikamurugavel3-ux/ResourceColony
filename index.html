@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resource Colony</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="hud-top">
+      <div class="hud-brand">
+        <span class="brand-icon">⬡</span>
+        <div>
+          <h1>Resource Colony</h1>
+          <span class="colony-subtitle" id="day-counter">Day 1 • Clear Skies</span>
+        </div>
+      </div>
+
+      <div id="resource-bar" class="resource-bar">
+        <!-- Populated by js/ui/hud.js -->
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-speed-pause" class="ctrl-btn" title="Pause (Space)">⏸</button>
+        <button id="btn-speed-1x" class="ctrl-btn active" title="Normal Speed">1×</button>
+        <button id="btn-speed-2x" class="ctrl-btn" title="Fast Speed">2×</button>
+        <button id="btn-tech" class="ctrl-btn accent" title="Colony Research">Research</button>
+        <button id="btn-mute" class="ctrl-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-save" class="ctrl-btn" title="Save Colony">Save</button>
+        <button id="btn-reset" class="ctrl-btn danger" title="New Colony">Reset</button>
+      </div>
+    </header>
+
+    <!-- Main workspace -->
+    <main id="game-layout">
+      <!-- Canvas Viewport -->
+      <section id="canvas-container">
+        <canvas id="game-canvas" width="960" height="600"></canvas>
+        <div id="canvas-overlay-info">
+          <span id="hover-tile-info">Hover a tile to inspect</span>
+          <span id="population-info">Colonists: 4 / 6</span>
+        </div>
+        <div id="toast-container"></div>
+      </section>
+
+      <!-- Right Build & Inspector Panel -->
+      <aside id="side-panel">
+        <div class="panel-section">
+          <h2>Build Menu</h2>
+          <p class="panel-hint">Select a structure, then click a valid tile. Right-click or Esc cancels.</p>
+          <div id="build-menu" class="build-menu">
+            <!-- Populated by js/ui/buildPanel.js -->
+          </div>
+        </div>
+
+        <div class="panel-section" id="inspector-section">
+          <h2>Tile Inspector</h2>
+          <div id="tile-inspector" class="inspector-card">
+            <p class="muted">Click any tile on the map to inspect resources, structures, or demolish.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Research / Upgrades Modal -->
+  <div id="tech-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tech-modal-title">
+    <div class="modal-backdrop" data-close="tech-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="tech-modal-title">Colony Research</h2>
+        <button class="modal-close" data-close="tech-modal">✕</button>
+      </div>
+      <div id="tech-list" class="tech-list">
+        <!-- Populated by js/ui/modals.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Game scripts (ordered so dependencies load cleanly even over file://) -->
+  <script src="js/game/config.js"></script>
+  <script src="js/game/audio.js"></script>
+  <script src="js/game/state.js"></script>
+  <script src="js/game/renderer.js"></script>
+  <script src="js/game/engine.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/buildPanel.js"></script>
+  <script src="js/ui/modals.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
