@@ -145,7 +145,8 @@ ResourceColony.Engine = {
     } else if (s.population > s.maxPopulation) {
       growthRatePerMin = -1.5; // Overcrowding
     } else if (hasHousing && foodOk && energyOk) {
-      growthRatePerMin = s.resources.food >= 60 && s.rates.food >= 0 ? 3.0 : 1.5;
+      const growthMult = s.currentLevel === "solar" || s.currentLevel === "basin" ? 1.3 : 1;
+      growthRatePerMin = (s.resources.food >= 60 && s.rates.food >= 0 ? 3.0 : 1.5) * growthMult;
     }
     s.growthRate = growthRatePerMin;
 
@@ -365,8 +366,11 @@ ResourceColony.Engine = {
       rates.science *= 0.5;
     }
 
-    // Colonists eat food steadily
-    const foodConsumption = s.population * 0.45;
+    // Colonists eat food steadily (higher demand on Medium/Hard levels)
+    const foodPerColonist =
+      s.currentLevel === "iron" || s.currentLevel === "obsidian" ? 0.65 :
+      s.currentLevel === "solar" || s.currentLevel === "basin" ? 0.55 : 0.45;
+    const foodConsumption = s.population * foodPerColonist;
     rates.food = foodProduction - foodConsumption;
 
     s.foodProduction = foodProduction;
