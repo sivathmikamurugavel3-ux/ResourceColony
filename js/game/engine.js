@@ -66,25 +66,50 @@ ResourceColony.Engine = {
     scoreRate += s.population * 0.25 + s.research.length * 1.2;
     s.score += scoreRate * dt;
 
-    // Dynamic environmental & grid hazards across Meadow (L2), Basin (L4), Iron Ridge (L5), and Obsidian (L6)
-    if (s.currentLevel === "meadow" || s.currentLevel === "basin" || s.currentLevel === "iron" || s.currentLevel === "obsidian") {
-      s.hazardTimer = (s.hazardTimer ?? 30) - dt;
-      if (s.hazardTimer <= 0) {
-        s.hazardActive = !s.hazardActive;
-        s.hazardTimer = s.hazardActive ? 11 : 28;
-        if (s.hazardActive) {
-          const msg =
-            s.currentLevel === "basin" ? "⚠ Power Interruption! Grid brownout — build extra generators!" :
-            s.currentLevel === "iron" ? "⚠ Severe Dust Storm! Solar & mining output reduced." :
-            s.currentLevel === "obsidian" ? "⚠ Frontier Storm! Energy, food, and mining strained." :
-            "⚠ Hazard: Passing Cloudburst! Solar output reduced temporarily.";
-          this.onToast(msg, "warn");
-        } else {
-          this.onToast("Conditions stabilized! Production restored.");
+    // Dynamic environmental & colony events (progressive difficulty across levels 1-6)
+    const lvlNum = (cfg.LEVELS.find((l) => l.id === s.currentLevel)?.num) || 1;
+    s.eventTimer = (s.eventTimer ?? Math.max(18, 42 - lvlNum * 3)) - dt;
+    if (s.eventTimer <= 0) {
+      if (s.activeEvent) {
+        s.activeEvent = null;
+        s.hazardActive = false;
+        s.eventTimer = Math.max(16, 38 - lvlNum * 3);
+        this.onToast("Conditions normalized! Colony output restored.");
+      } else {
+        const pool = ["bonus", "migration", "drought", "solar_storm"];
+        if (lvlNum >= 3) pool.push("contamination");
+        if (lvlNum >= 4) pool.push("extreme_weather");
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        s.activeEvent = pick;
+        s.eventTimer = 10 + lvlNum;
+        s.hazardActive = pick === "solar_storm" || pick === "extreme_weather";
+
+        if (pick === "drought") {
+          this.onToast("⚠ Drought Incoming! Food production reduced temporarily.", "warn");
+        } else if (pick === "solar_storm") {
+          this.onToast("⚠ Solar Disturbance! Solar energy generation cut in half.", "warn");
+        } else if (pick === "extreme_weather") {
+          const stoneCost = Math.min(s.resources.stone, 5 + lvlNum * 2);
+          s.resources.stone = Math.max(0, s.resources.stone - stoneCost);
+          this.onToast(`⚠ Extreme Weather! Minor building damage (-${Math.round(stoneCost)} Stone for repairs).`, "error");
+        } else if (pick === "contamination") {
+          const lost = Math.min(s.resources.food, 8 + lvlNum * 2);
+          s.resources.food = Math.max(0, s.resources.food - lost);
+          this.onToast(`⚠ Resource Contamination! Lost ${Math.round(lost)} usable Food.`, "error");
+        } else if (pick === "migration") {
+          if (s.population < s.maxPopulation) {
+            s.population += 1;
+            this.spawnColonist();
+            this.onToast(`Migration Event: +1 colonist joined your colony! (${s.population}/${s.maxPopulation})`);
+          } else {
+            this.onToast("Migration Event: Settlers passed by (no free housing).");
+          }
+          s.activeEvent = null;
+          s.eventTimer = Math.max(16, 36 - lvlNum * 3);
+        } else if (pick === "bonus") {
+          this.onToast("✨ Production Bonus! Colony output boosted by +35% temporarily.");
         }
       }
-    } else {
-      s.hazardActive = false;
     }
 
     // Check level completion objectives (unlocks next level)
@@ -347,6 +372,8 @@ ResourceColony.Engine = {
           if (tile.building.type === "solar" && res === "energy") {
             val *= solarMult * (this.hasTech("solar_storage") ? 1.35 : 1);
           }
+          if (s.activeEvent === "drought" && res === "food") val *= 0.6;
+          if (s.activeEvent === "bonus") val *= 1.35;
           rates[res] += val;
           if (res === "food") foodProduction += val;
           if (res === "energy") energyProduction += val;
