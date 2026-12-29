@@ -126,7 +126,7 @@ ResourceColony.Engine = {
         s.levelComplete = true;
         s.paused = true;
         s.score = (s.score || 0) + 500;
-        ResourceColony.Menu?.completeLevel(lvlId);
+        ResourceColony.Menu?.completeLevel(lvlId, s.score || 0, s.happiness ?? 80);
         ResourceColony.Audio.playVictory();
         ResourceColony.Modals?.showEndScreen(s, true, "All objectives achieved with a stable colony!");
       } else {

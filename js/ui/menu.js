@@ -19,13 +19,16 @@ ResourceColony.Menu = {
         return {
           unlockedCount: Math.max(1, Number(parsed.unlockedCount) || 1),
           completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+          bestScores: parsed.bestScores && typeof parsed.bestScores === "object" ? parsed.bestScores : {},
+          stars: parsed.stars && typeof parsed.stars === "object" ? parsed.stars : {},
+          achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
         };
       }
     } catch {}
-    return { unlockedCount: 1, completed: [] };
+    return { unlockedCount: 1, completed: [], bestScores: {}, stars: {}, achievements: [] };
   },
 
-  completeLevel(levelId) {
+  completeLevel(levelId, score = 0, happiness = 80) {
     const levels = ResourceColony.Config.LEVELS;
     const idx = levels.findIndex((l) => l.id === levelId);
     if (idx === -1) return;
@@ -36,6 +39,21 @@ ResourceColony.Menu = {
     if (idx + 2 > progress.unlockedCount) {
       progress.unlockedCount = Math.min(levels.length, idx + 2);
     }
+    // Save highest score and stars (1-3) without overwriting better records on replay
+    const rounded = Math.floor(score);
+    progress.bestScores[levelId] = Math.max(progress.bestScores[levelId] || 0, rounded);
+    const earnedStars = happiness >= 85 ? 3 : happiness >= 65 ? 2 : 1;
+    progress.stars[levelId] = Math.max(progress.stars[levelId] || 0, earnedStars);
+
+    // Unlock milestone achievements
+    const addAch = (id) => {
+      if (!progress.achievements.includes(id)) progress.achievements.push(id);
+    };
+    addAch("First Colony Established");
+    if (progress.completed.length >= 3) addAch("Frontier Builder");
+    if (progress.completed.length >= levels.length) addAch("Master Colonist");
+    if (earnedStars === 3) addAch("Thriving Utopia");
+
     try {
       localStorage.setItem(ResourceColony.Config.PROGRESS_KEY, JSON.stringify(progress));
     } catch {}
@@ -62,7 +80,10 @@ ResourceColony.Menu = {
         const isUnlocked = lvl.num <= progress.unlockedCount;
         const isCompleted = progress.completed.includes(lvl.id);
         const stateCls = !isUnlocked ? "locked" : isCompleted ? "completed" : "unlocked";
-        const statusText = !isUnlocked ? "🔒 Locked" : isCompleted ? "✓ Completed • Replay" : "Unlocked";
+        const starCount = progress.stars[lvl.id] || 0;
+        const best = progress.bestScores[lvl.id] || 0;
+        const starsStr = starCount > 0 ? "★".repeat(starCount) + "☆".repeat(3 - starCount) : "";
+        const statusText = !isUnlocked ? "🔒 Locked" : isCompleted ? `✓ ${starsStr} Replay` : "Unlocked";
 
         html += `
           <button class="level-card ${stateCls}" data-level="${lvl.id}" ${!isUnlocked ? "disabled" : ""}>
@@ -73,7 +94,7 @@ ResourceColony.Menu = {
             <h3>${lvl.name}</h3>
             <p>${lvl.desc}</p>
             <div class="level-bonus">Start: ${lvl.start.wood} Wood • ${lvl.start.stone} Stone • ${lvl.start.food} Food</div>
-            <div class="level-goal">${lvl.goalText}</div>
+            <div class="level-goal">${lvl.goalText}${best > 0 ? ` • Best: ${best}` : ""}</div>
           </button>`;
       }
 
