@@ -41,6 +41,31 @@ ResourceColony.Engine = {
     const cfg = ResourceColony.Config;
     s.elapsed += dt;
 
+    // Countdown timer (5 min per level) & scoring loop
+    if (typeof s.timeRemaining !== "number") s.timeRemaining = 300;
+    if (typeof s.score !== "number") s.score = 0;
+    if (!s.levelComplete && s.timeRemaining > 0) {
+      s.timeRemaining = Math.max(0, s.timeRemaining - dt);
+    }
+
+    // Colony happiness (0..100%)
+    let happiness = 75;
+    if (s.resources.food <= 0) happiness -= 35;
+    else if (s.rates.food >= 0) happiness += 10;
+    if (s.energyShortage) happiness -= 25;
+    else if (s.rates.energy >= 0) happiness += 10;
+    if (s.population > s.maxPopulation) happiness -= 20;
+    else if (s.population < s.maxPopulation) happiness += 5;
+    s.happiness = Math.max(0, Math.min(100, Math.round(happiness)));
+
+    // Continuous scoring rewards balanced resources, stability & growth
+    let scoreRate = 0.5;
+    if (s.rates.food >= 0 && s.resources.food >= 20) scoreRate += 1.5;
+    if (!s.energyShortage && s.rates.energy >= 0) scoreRate += 1.5;
+    if (s.happiness >= 80) scoreRate += 1.5;
+    scoreRate += s.population * 0.25 + s.research.length * 1.2;
+    s.score += scoreRate * dt;
+
     // Day / night cycle
     s.timeOfDay += dt / cfg.DAY_DURATION;
     if (s.timeOfDay >= 1) {

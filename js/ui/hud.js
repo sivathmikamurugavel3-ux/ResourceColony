@@ -63,7 +63,15 @@ ResourceColony.HUD = {
       state.timeOfDay < 0.25 ? "Dawn" :
       state.timeOfDay < 0.65 ? "Daylight" :
       state.timeOfDay < 0.8 ? "Dusk" : "Night";
-    this.dayEl.textContent = `Day ${state.day} • ${phase}`;
+    const lvl = (cfg.LEVELS || []).find((l) => l.id === state.currentLevel) || (cfg.LEVELS || [])[0];
+    const lvlLabel = lvl ? `L${lvl.num}: ${lvl.name} (${lvl.difficulty})` : "Level 1";
+    const secs = Math.max(0, Math.ceil(state.timeRemaining ?? 300));
+    const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+    const ss = String(secs % 60).padStart(2, "0");
+    const happy = state.happiness ?? 80;
+    const score = Math.floor(state.score ?? 0);
+
+    this.dayEl.textContent = `${lvlLabel} • Day ${state.day} (${phase}) • ⏱ ${mm}:${ss} • 😊 ${happy}% • ★ ${score}`;
     const gRate = typeof state.growthRate === "number" ? state.growthRate : 0;
     const gSign = gRate > 0 ? "+" : "";
     const gLabel = gRate > 0 ? "Growing" : gRate < 0 ? "Declining" : "Stable";
