@@ -23,12 +23,24 @@ ResourceColony.HUD = {
       const rate = state.rates[id] || 0;
       const sign = rate >= 0 ? "+" : "";
       const negClass = rate < 0 ? "negative" : "";
-      html += `
+      if (id === "food") {
+        const prod = (state.foodProduction || 0).toFixed(1);
+        const cons = (state.foodConsumption || 0).toFixed(1);
+        html += `
+        <div class="res-pill" title="Food: +${prod}/s produced, -${cons}/s consumed (${state.farmCount || 0} farms, ${Math.round((state.workerEfficiency ?? 1) * 100)}% worker efficiency)">
+          <span class="res-icon">${meta.icon}</span>
+          <span class="res-val">${val}</span>
+          <span class="res-rate ${negClass}">${sign}${rate.toFixed(1)}/s</span>
+          <span class="res-rate" style="color:#94a3b8;font-size:10px;">(+${prod}/-${cons})</span>
+        </div>`;
+      } else {
+        html += `
         <div class="res-pill" title="${meta.name}">
           <span class="res-icon">${meta.icon}</span>
           <span class="res-val">${val}</span>
           <span class="res-rate ${negClass}">${sign}${rate.toFixed(1)}/s</span>
         </div>`;
+      }
     }
     this.resBar.innerHTML = html;
 

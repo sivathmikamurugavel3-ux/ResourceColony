@@ -174,11 +174,37 @@ ResourceColony.Engine = {
     const cfg = ResourceColony.Config;
     const rates = { wood: 0, stone: 0, food: 0, iron: 0, energy: 0, science: 0 };
     let housing = 0;
+    let totalWorkersNeeded = 0;
+    let farmCount = 0;
+    let foodProduction = 0;
 
     // Slight solar dip at night
     const isNight = s.timeOfDay > 0.72 || s.timeOfDay < 0.12;
     const solarMult = isNight ? (this.hasTech("solar_storage") ? 0.8 : 0.45) : 1;
 
+    // First pass: count workers needed & housing
+    for (let y = 0; y < cfg.GRID_ROWS; y++) {
+      for (let x = 0; x < cfg.GRID_COLS; x++) {
+        const tile = s.grid[y][x];
+        if (!tile.building) continue;
+        const def = cfg.BUILDINGS[tile.building.type];
+        if (!def) continue;
+        if (tile.building.type === "farm") farmCount += 1;
+        totalWorkersNeeded += def.workers || 0;
+        if (def.housing) {
+          housing += def.housing + (tile.building.type === "habitat" && this.hasTech("colony_expansion") ? 2 : 0);
+        }
+      }
+    }
+
+    // Worker efficiency ratio: 1.0 when enough colonists, scales down if short-staffed
+    const workerEfficiency = totalWorkersNeeded > 0 ? Math.min(1, s.population / totalWorkersNeeded) : 1;
+    s.workerEfficiency = workerEfficiency;
+    s.workersNeeded = totalWorkersNeeded;
+    s.workersAssigned = Math.min(s.population, totalWorkersNeeded);
+    s.farmCount = farmCount;
+
+    // Second pass: compute production & consumption
     for (let y = 0; y < cfg.GRID_ROWS; y++) {
       for (let x = 0; x < cfg.GRID_COLS; x++) {
         const tile = s.grid[y][x];
@@ -186,13 +212,10 @@ ResourceColony.Engine = {
         const def = cfg.BUILDINGS[tile.building.type];
         if (!def) continue;
 
-        if (def.housing) {
-          housing += def.housing + (tile.building.type === "habitat" && this.hasTech("colony_expansion") ? 2 : 0);
-        }
-
+        const eff = def.workers > 0 ? workerEfficiency : 1;
         const bonus = def.bonusTerrain?.[tile.terrain] || {};
         for (const [res, amt] of Object.entries(def.produces || {})) {
-          let val = amt + (bonus[res] || 0);
+          let val = (amt + (bonus[res] || 0)) * eff;
           if ((tile.building.type === "lumber" || tile.building.type === "farm") && this.hasTech("efficient_axes")) {
             val *= 1.35;
           }
@@ -203,6 +226,7 @@ ResourceColony.Engine = {
             val *= solarMult * (this.hasTech("solar_storage") ? 1.35 : 1);
           }
           rates[res] += val;
+          if (res === "food") foodProduction += val;
         }
 
         for (const [res, amt] of Object.entries(def.consumes || {})) {
@@ -212,8 +236,11 @@ ResourceColony.Engine = {
     }
 
     // Colonists eat food steadily
-    rates.food -= s.population * 0.45;
+    const foodConsumption = s.population * 0.45;
+    rates.food = foodProduction - foodConsumption;
 
+    s.foodProduction = foodProduction;
+    s.foodConsumption = foodConsumption;
     s.rates = rates;
     s.maxPopulation = Math.max(6, housing);
   },
