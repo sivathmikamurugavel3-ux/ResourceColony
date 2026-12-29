@@ -68,7 +68,9 @@ ResourceColony.HUD = {
     const gSign = gRate > 0 ? "+" : "";
     const gLabel = gRate > 0 ? "Growing" : gRate < 0 ? "Declining" : "Stable";
     const freeBeds = Math.max(0, state.maxPopulation - state.population);
-    this.popEl.textContent = `Colonists: ${state.population}/${state.maxPopulation} (Free: ${freeBeds}) • Growth: ${gSign}${gRate.toFixed(1)}/min (${gLabel})`;
+    const assigned = state.workersAssigned ?? 0;
+    const idle = state.workersUnassigned ?? Math.max(0, state.population - assigned);
+    this.popEl.textContent = `Colonists: ${state.population}/${state.maxPopulation} (Free: ${freeBeds}) • Workers: ${assigned} assigned, ${idle} idle • Growth: ${gSign}${gRate.toFixed(1)}/min (${gLabel})`;
 
     if (state.hoverTile) {
       const t = state.grid[state.hoverTile.y]?.[state.hoverTile.x];

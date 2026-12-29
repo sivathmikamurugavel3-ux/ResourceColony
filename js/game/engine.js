@@ -184,7 +184,8 @@ ResourceColony.Engine = {
     const isNight = s.timeOfDay > 0.72 || s.timeOfDay < 0.12;
     const solarMult = isNight ? (this.hasTech("solar_storage") ? 0.8 : 0.45) : 1;
 
-    // First pass: count workers needed, housing & storage capacity
+    // First pass: count workers assigned/needed, housing & storage capacity
+    let totalAssignedWorkers = 0;
     for (let y = 0; y < cfg.GRID_ROWS; y++) {
       for (let x = 0; x < cfg.GRID_COLS; x++) {
         const tile = s.grid[y][x];
@@ -192,7 +193,15 @@ ResourceColony.Engine = {
         const def = cfg.BUILDINGS[tile.building.type];
         if (!def) continue;
         if (tile.building.type === "farm") farmCount += 1;
-        totalWorkersNeeded += def.workers || 0;
+        const req = def.workers || 0;
+        totalWorkersNeeded += req;
+        if (typeof tile.building.assignedWorkers !== "number") {
+          tile.building.assignedWorkers = req;
+        }
+        if (tile.building.assignedWorkers > req) {
+          tile.building.assignedWorkers = req;
+        }
+        totalAssignedWorkers += tile.building.assignedWorkers;
         if (def.housing) {
           housing += def.housing + (tile.building.type === "habitat" && this.hasTech("colony_expansion") ? 2 : 0);
         }
@@ -203,13 +212,29 @@ ResourceColony.Engine = {
         }
       }
     }
+    // Trim assigned workers if population dropped below total assigned
+    if (totalAssignedWorkers > s.population) {
+      let excess = totalAssignedWorkers - s.population;
+      for (let y = 0; y < cfg.GRID_ROWS && excess > 0; y++) {
+        for (let x = 0; x < cfg.GRID_COLS && excess > 0; x++) {
+          const b = s.grid[y][x].building;
+          if (b && b.assignedWorkers > 0) {
+            const take = Math.min(b.assignedWorkers, excess);
+            b.assignedWorkers -= take;
+            excess -= take;
+            totalAssignedWorkers -= take;
+          }
+        }
+      }
+    }
     s.storageCap = storageCap;
 
-    // Worker efficiency ratio: 1.0 when enough colonists, scales down if short-staffed
-    const workerEfficiency = totalWorkersNeeded > 0 ? Math.min(1, s.population / totalWorkersNeeded) : 1;
+    // Track assigned and unassigned workers
+    const workerEfficiency = totalWorkersNeeded > 0 ? Math.min(1, totalAssignedWorkers / totalWorkersNeeded) : 1;
     s.workerEfficiency = workerEfficiency;
     s.workersNeeded = totalWorkersNeeded;
-    s.workersAssigned = Math.min(s.population, totalWorkersNeeded);
+    s.workersAssigned = totalAssignedWorkers;
+    s.workersUnassigned = Math.max(0, s.population - totalAssignedWorkers);
     s.farmCount = farmCount;
 
     let energyProduction = 0;
@@ -223,7 +248,9 @@ ResourceColony.Engine = {
         const def = cfg.BUILDINGS[tile.building.type];
         if (!def) continue;
 
-        const eff = def.workers > 0 ? workerEfficiency : 1;
+        const req = def.workers || 0;
+        const assigned = tile.building.assignedWorkers ?? req;
+        const eff = req > 0 ? Math.min(1, assigned / req) : 1;
         const bonus = def.bonusTerrain?.[tile.terrain] || {};
         for (const [res, amt] of Object.entries(def.produces || {})) {
           let val = (amt + (bonus[res] || 0)) * eff;
@@ -310,7 +337,8 @@ ResourceColony.Engine = {
     }
 
     this.payCost(def.cost);
-    s.grid[y][x].building = { type: buildId, level: 1, builtAt: s.elapsed };
+    const autoAssign = Math.min(def.workers || 0, s.workersUnassigned || 0);
+    s.grid[y][x].building = { type: buildId, level: 1, builtAt: s.elapsed, assignedWorkers: autoAssign };
     this.recomputeStats();
     ResourceColony.Audio.playBuild();
 
@@ -318,6 +346,30 @@ ResourceColony.Engine = {
     this.spawnBurst(x * ts + ts / 2, y * ts + ts / 2, def.color, 10);
     this.spawnFloatingText(x * ts + ts / 2, y * ts + 10, `+ ${def.name}`, "#e2e8f0");
     this.onUIUpdate(s);
+    return true;
+  },
+
+  assignWorker(x, y, delta) {
+    const tile = this.state.grid[y]?.[x];
+    if (!tile || !tile.building) return false;
+    const def = ResourceColony.Config.BUILDINGS[tile.building.type];
+    const req = def?.workers || 0;
+    if (req <= 0) return false;
+
+    const current = tile.building.assignedWorkers ?? 0;
+    if (delta > 0) {
+      if (current >= req) return false;
+      if ((this.state.workersUnassigned || 0) <= 0) {
+        this.onToast("No unassigned workers available.", "warn");
+        return false;
+      }
+      tile.building.assignedWorkers = current + 1;
+    } else if (delta < 0) {
+      if (current <= 0) return false;
+      tile.building.assignedWorkers = current - 1;
+    }
+    this.recomputeStats();
+    this.onUIUpdate(this.state);
     return true;
   },
 

@@ -62,9 +62,25 @@ ResourceColony.BuildPanel = {
 
     if (tile.building) {
       const def = cfg.BUILDINGS[tile.building.type];
+      const req = def.workers || 0;
+      const assigned = tile.building.assignedWorkers ?? req;
+      const effPct = req > 0 ? Math.round((assigned / req) * 100) : 100;
       html += `
         <div style="margin-top:4px;"><strong>Structure:</strong> ${def.name}</div>
         <div class="muted" style="margin-top:2px;">${def.desc}</div>`;
+      if (req > 0) {
+        html += `
+          <div style="margin-top:8px;padding:6px 8px;background:rgba(15,23,42,0.55);border-radius:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span><strong>Workers:</strong> ${assigned}/${req} (${effPct}%)</span>
+              <span>
+                <button id="btn-worker-minus" class="ctrl-btn" style="padding:2px 7px;">−</button>
+                <button id="btn-worker-plus" class="ctrl-btn" style="padding:2px 7px;">+</button>
+              </span>
+            </div>
+            <div class="muted" style="font-size:11px;margin-top:3px;">Unassigned colonists: ${state.workersUnassigned ?? 0}</div>
+          </div>`;
+      }
       if (tile.building.type !== "hub") {
         html += `
           <div class="inspector-actions">
@@ -76,6 +92,12 @@ ResourceColony.BuildPanel = {
     }
 
     this.inspectorEl.innerHTML = html;
+    document.getElementById("btn-worker-minus")?.addEventListener("click", () => {
+      ResourceColony.Engine.assignWorker(tile.x, tile.y, -1);
+    });
+    document.getElementById("btn-worker-plus")?.addEventListener("click", () => {
+      ResourceColony.Engine.assignWorker(tile.x, tile.y, 1);
+    });
     const demoBtn = document.getElementById("btn-demolish");
     if (demoBtn) {
       demoBtn.addEventListener("click", () => {
